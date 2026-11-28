@@ -1,26 +1,54 @@
-require('dotenv').config()
-const express=require('express');
-const cors=require('cors');
-const Server=require('socket.io')
-const app=express();
-app.use(express.json())
-app.use(cors({
-    origin: 'http://localhost:5173'
-}))
+const {Server}=require('socket.io');
 
-const io=new Server(8080,{
-    cors:{origin:"http://localhost:5173"}
-})
+const port=process.env.PORT || 8080;
+const ORIGINS=process.env.CLIENT_ORIGIN?process.env.CLIENT_ORIGIN.split(','):['http://localhost:5173'];
 
-io.on('connection',(socket)=>{
-    console.log('connected:',socket.id);
-    socket.on('disconnect',() => console.log('left:', socket.id));
-})
-io.use((socket, next) => {
-  if (io.sockets.sockets.size > 2) return next(new Error('Room is full'));
+const io=newServer(8080,{
+  cors:{origin:ORIGINS},
+});
+
+const history =[];
+const MAX_HISTORY=50;
+
+io.use((socket,next)=>{
+  const name=socket.handshake.auth.username?.trim();
+
+  if (!name)return next(new Error('A name is required'));
+  if (io.sockets.sockets.size >= 2) return next(new Error('Room is full'));
+
+  const taken = [...io.sockets.sockets.values()].some((s) => s.data.username === name);
+  if (taken) return next(new Error('That name is taken'));
+
+  socket.data.username = name;
   next();
 });
 
-app.listen(3000,()=>{
-    console.log('Server is running on port 3000');
-})
+io.on('connection', (socket) => {
+  const user = socket.data.username;
+  console.log('connected:', user);
+
+  console.log('sending history, size:', history.length);
+
+  socket.emit('history', history);
+  io.emit('system', { text: `${user} joined`, ts: Date.now() });
+
+  socket.on('chat:message', (text) => {
+    const clean = String(text ?? '').trim().slice(0, 500);
+    if (!clean) return;
+
+    // rate limiter check goes here (tomorrow)
+
+    const msg = { user, text: clean, ts: Date.now() };
+    history.push(msg);
+    if (history.length > MAX_HISTORY) history.shift();
+
+    io.emit('chat:message', msg);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('left:', user);
+    io.emit('system', { text: `${user} left`, ts: Date.now() });
+  });
+});
+
+console.log('Socket.IO server running on port', port);
