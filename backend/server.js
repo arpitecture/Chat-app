@@ -1,9 +1,11 @@
 const {Server}=require('socket.io');
+const { TokenBucketLimiter } = require('./rateLimiter');
+const limiter = new TokenBucketLimiter({ capacity: 5, refillPerSecond: 1 });
 
 const port=process.env.PORT || 8080;
 const ORIGINS=process.env.CLIENT_ORIGIN?process.env.CLIENT_ORIGIN.split(','):['http://localhost:5173'];
 
-const io=new Server(8080,{
+const io=new Server(port,{
   cors:{origin:ORIGINS},
 });
 
@@ -14,7 +16,7 @@ io.use((socket,next)=>{
   const name=socket.handshake.auth.username?.trim();
 
   if (!name)return next(new Error('A name is required'));
-  if (io.sockets.sockets.size >= 2) return next(new Error('Room is full'));
+  if (io.sockets.sockets.size >= 10) return next(new Error('Room is full'));
 
   const taken = [...io.sockets.sockets.values()].some((s) => s.data.username === name);
   if (taken) return next(new Error('That name is taken'));
@@ -36,7 +38,18 @@ io.on('connection', (socket) => {
     const clean = String(text ?? '').trim().slice(0, 500);
     if (!clean) return;
 
-    // rate limiter check goes here (tomorrow)
+    const { allowed, retryAfterMs } = limiter.tryConsume(user);
+    if (!allowed) {
+      socket.emit('rate_limited', {
+        text: `Slow down. Try again in ${Math.ceil(retryAfterMs / 1000)}s.`,
+      });
+      return;
+    }
+    if (clean.toLowerCase() === '/clear') {
+      history.length = 0;
+      io.emit('cleared', { by: user, ts: Date.now() });
+      return;
+    }
 
     const msg = { user, text: clean, ts: Date.now() };
     history.push(msg);

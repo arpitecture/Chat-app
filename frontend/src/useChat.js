@@ -12,6 +12,7 @@ export function useChat(username, onRejected) {
 
   useEffect(() => {
     if (!username) return;
+    
 
     const socket = io(SERVER_URL, { auth: { username } });
     socketRef.current = socket;
@@ -29,6 +30,9 @@ export function useChat(username, onRejected) {
       if (REJECTIONS.includes(err.message)) onRejected?.(err.message);
       else showError(err.message);
     });
+    socket.on('cleared', (m) =>
+      setMessages([{ type: 'system', text: `${m.by} cleared the chat`, ts: m.ts }])
+    );
 
     socket.on('history', (list) => {
       
