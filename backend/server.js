@@ -3,7 +3,7 @@ const {Server}=require('socket.io');
 const port=process.env.PORT || 8080;
 const ORIGINS=process.env.CLIENT_ORIGIN?process.env.CLIENT_ORIGIN.split(','):['http://localhost:5173'];
 
-const io=newServer(8080,{
+const io=new Server(8080,{
   cors:{origin:ORIGINS},
 });
 
