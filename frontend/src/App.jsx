@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useChat } from './useChat';
+import { avatarFor } from './Avatar.js';
 import './App.css';
 
 const KEY = 'chat-username';
@@ -71,17 +72,25 @@ function Chat({ username, onRejected }) {
       <main className="messages">
         {messages.length === 0 && <p className="empty">No messages yet. Say hi 👋</p>}
 
-        {messages.map((m, i) =>
-          m.type === 'system' ? (
-            <div key={i} className="system">{m.text}</div>
-          ) : (
-            <div key={i} className={`msg ${m.user === username ? 'mine' : 'theirs'}`}>
-              {m.user !== username && <span className="author">{m.user}</span>}
+        {messages.map((m, i) => {
+          if (m.type === 'system') {
+            return <div key={i} className="system">{m.text}</div>;
+          } 
+          const mine = m.user === username;
+          const a = avatarFor(m.user);
+          return (
+            <div key={i} className={`row ${mine ? 'mine' : 'theirs'}`}>
+            {!mine && (
+              <span className="avatar" style={{ background: a.color }}>{a.initial}</span>
+            )}
+            <div className="msg">
+              {!mine && <span className="author">{m.user}</span>}
               <div className="bubble">{m.text}</div>
-              <span className="time">{time(m.ts)}</span>
+                <span className="time">{time(m.ts)}</span>
+              </div>
             </div>
-          )
-        )}
+          );
+        })}
         <div ref={bottomRef} />
       </main>
 
@@ -118,7 +127,5 @@ export default function App() {
     setUsername(null);
   };
 
-  return username
-    ? <Chat username={username} onRejected={leave} />
-    : <Join onJoin={join} notice={notice} />;
+  return username ? <Chat username={username} onRejected={leave} />: <Join onJoin={join} notice={notice} />;
 }

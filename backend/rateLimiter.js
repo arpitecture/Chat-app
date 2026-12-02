@@ -1,5 +1,5 @@
 class TokenBucketLimiter {
-  constructor({ capacity = 5, refillPerSecond = 1 } = {}) {
+  constructor({ capacity = 5, refillPerSecond = 3 } = {}) {
     this.capacity = capacity;
     this.refillPerSecond = refillPerSecond;
     this.buckets = new Map(); // user -> { tokens, lastRefill }

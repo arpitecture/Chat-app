@@ -201,22 +201,46 @@ input:focus {
   padding: 4px 12px;
   border-radius: 999px;
 }
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 80%;
+}
+
+.row.mine {
+  align-self: flex-end;
+}
+
+.row.theirs {
+  align-self: flex-start;
+}
 
 .msg {
   display: flex;
   flex-direction: column;
-  max-width: 75%;
   gap: 3px;
+  min-width: 0;
 }
 
-.msg.mine {
-  align-self: flex-end;
+.row.mine .msg {
   align-items: flex-end;
 }
 
-.msg.theirs {
-  align-self: flex-start;
+.row.theirs .msg {
   align-items: flex-start;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .author {
